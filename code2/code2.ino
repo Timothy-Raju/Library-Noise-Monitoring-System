@@ -1,37 +1,33 @@
 #include <Wire.h>
-#include <LiquidCrystal_I2C.h>
-
-#define SOUND_SENSOR A0
-#define THRESHOLD 200   // Adjust based on environment
-
-LiquidCrystal_I2C lcd(0x27, 16, 2);  // 0x27 or 0x3F depending on your LCD
 
 void setup() {
+  Wire.begin();
   Serial.begin(9600);
-  lcd.init();
-  lcd.backlight();
-  lcd.setCursor(0,0);
-  lcd.print("Library Monitor");
-  delay(2000);
+  Serial.println("I2C Scanner");
 }
 
 void loop() {
-  int soundLevel = analogRead(SOUND_SENSOR);  // Read from A0
-  Serial.println(soundLevel);  // For debugging
+  byte error, address;
+  int nDevices;
 
-  lcd.clear();
-  lcd.setCursor(0,0);
-  lcd.print("Noise Level:");
-  lcd.setCursor(0,1);
-  lcd.print(soundLevel);
+  Serial.println("Scanning...");
+  nDevices = 0;
+  for(address = 1; address < 127; address++ ) {
+    Wire.beginTransmission(address);
+    error = Wire.endTransmission();
 
-  if (soundLevel > THRESHOLD) {
-    lcd.clear();
-    lcd.setCursor(0,0);
-    lcd.print("Too Noisy !!!");
-    Serial.println("Noise threshold exceeded!");
-    delay(3000); // Show warning for 3s
+    if (error == 0) {
+      Serial.print("I2C device found at 0x");
+      if (address<16) Serial.print("0");
+      Serial.print(address,HEX);
+      Serial.println(" !");
+      nDevices++;
+    }
   }
+  if (nDevices == 0)
+    Serial.println("No I2C devices found\n");
+  else
+    Serial.println("done\n");
 
-  delay(500);
+  delay(5000);
 }
